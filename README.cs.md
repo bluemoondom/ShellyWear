@@ -38,48 +38,72 @@ Na hodinkách:
 - Texty jsou v `app/src/main/res/values*/strings.xml` (`values` = angličtina, `values-cs`, `values-fr`, `values-de`).
   Další jazyk přidáte zkopírováním jedné sady a přeložením.
 
-## Instalace (jednorázově, cca 20 minut)
+## Instalace
 
-### 1. Android Studio na počítači
-Stáhněte a nainstalujte zdarma: https://developer.android.com/studio
-Otevřete tuto složku (**File → Open → ShellyWear**) a počkejte, až se projekt sám nastaví
-(stáhne Gradle a knihovny, poprvé to může trvat i 10 minut). Pokud Studio nabídne
-aktualizaci pluginu Android Gradle, můžete ji odmítnout i přijmout.
+Aplikaci dostanete do hodinek dvěma způsoby. Pro oba je nejdřív potřeba zapnout v hodinkách ladění.
 
-### 2. Zapnout ladění na hodinkách
-1. **Nastavení → Systém → Informace** (Settings → System → About) → **Verze** a
-   7× klepněte na **Číslo sestavení** (Build number), dokud se neobjeví „Jste vývojář“.
-2. **Nastavení → Možnosti pro vývojáře** (Developer options):
-    - zapněte **Ladění ADB** (ADB debugging),
-    - zapněte **Ladění přes Wi-Fi** (Debug over Wi-Fi). Po chvíli se zobrazí adresa,
-      např. `192.168.1.57:5555`.
-3. Hodinky musí být připojené ke **stejné Wi-Fi** jako počítač.
+### 1. Zapnout ladění na hodinkách
+1. **Nastavení → Systém → Informace → Verze**, 7× klepněte na **Číslo sestavení**, dokud se neobjeví „Jste vývojář“.
+2. **Nastavení → Možnosti pro vývojáře**: zapněte **Ladění ADB** a **Ladění přes Wi-Fi**.
+   Po chvíli hodinky ukážou svou adresu, např. `192.168.1.23:5555`.
+3. Hodinky a počítač musí být ve **stejné Wi-Fi**.
 
-### 3. Spojit počítač s hodinkami
-V Android Studiu otevřete dole záložku **Terminal** a napište (adresu z hodinek):
+Pokud hodinky místo „Ladění přes Wi-Fi“ nabízejí **Bezdrátové ladění** (Wireless debugging), zvolte v něm
+„Spárovat nové zařízení“ a nejdřív zadejte `adb pair <IP:port_pro_párování> <kód>`, potom `adb connect <IP:port>` jako níže.
+
+### 2a. Hotové APK přes TinyADB (Windows, bez Android Studia)
+
+Stačí soubor **`app-shellywear-for-install-with-adb.apk`** a **TinyADB** (Tiny ADB and Fastboot) –
+malý zip s `adb` pro Windows, bez celého Android SDK.
+(Stejně fungují i oficiální [SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) od Googlu.)
+
+1. Stáhněte **TinyADB** pro Windows ze stránky [tinyadb.com](https://www.tinyadb.com/) a zip rozbalte
+   do nějaké složky, např. `C:\TinyADB` (jsou v něm `adb.exe`, `fastboot.exe` a několik souborů DLL). Nic se neinstaluje.
+2. Zkopírujte `app-shellywear-for-install-with-adb.apk` do stejné složky, otevřete ji v Průzkumníku souborů,
+   do adresního řádku napište `cmd` a stiskněte Enter. Otevře se příkazový řádek v této složce.
+3. Připojte se k hodinkám (adresu opište z hodinek):
+
+    `adb connect 192.168.1.23:5555`
+
+    Poprvé se hodinky zeptají **Povolit ladění?** – potvrďte (zaškrtněte „Vždy povolit z tohoto počítače“).
+    Pokud adb vypíše `failed to authenticate` nebo `unauthorized`, potvrďte dotaz na hodinkách a příkaz zopakujte.
+    Příkaz `adb devices` pak ukáže `192.168.1.23:5555   device`.
+4. Nainstalujte aplikaci:
+
+    `adb -e install app-shellywear-for-install-with-adb.apk`
+
+    `-e` pošle příkaz zařízení připojenému přes Wi-Fi (TCP/IP). Když se vypíše **Success**,
+    aplikace **Shelly Wear** je v hodinkách. Pokud je přes Wi-Fi připojeno víc zařízení, použijte místo toho
+    `adb -s 192.168.1.23:5555 install …`.
+5. Nakonec `adb disconnect` a v hodinkách zase vypněte **Ladění ADB** (šetří baterii). Aplikace zůstane.
+
+**Aktualizace na novější APK** – přidejte `-r`, aby seznam zařízení a heslo v hodinkách zůstaly:
 
 ```
-adb connect 192.168.1.57:5555
+adb -e install -r app-shellywear-for-install-with-adb.apk
 ```
 
-Pokud příkaz `adb` nenajde, použijte plnou cestu:
-- Windows: `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe connect 192.168.1.57:5555`
-- macOS: `~/Library/Android/sdk/platform-tools/adb connect 192.168.1.57:5555`
+Pokud adb vypíše `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, je nové APK podepsané jiným klíčem
+(např. sestavené na jiném počítači). Nainstalovat ho jde jen po odebrání staré aplikace příkazem
+`adb -e uninstall cz.shellywear` – **tím se smaže seznam zařízení a heslo uložené v hodinkách**. Pak znovu dejte
+**Vyhledat v síti** a teploměr Plus H&T znovu propojte přes **Ukládat do zásuvky**.
 
-Na hodinkách potvrďte **Povolit ladění** (zaškrtněte „Vždy povolit z tohoto počítače“).
+### 2b. Sestavení ze zdrojového kódu v Android Studiu
 
-> Pokud vaše hodinky místo „Ladění přes Wi-Fi“ nabízejí **Bezdrátové ladění** (Wireless debugging),
-> zvolte v něm „Spárovat nové zařízení“ a v terminálu nejdřív zadejte
-> `adb pair <IP:port_pro_párování> <kód>`, potom `adb connect <IP:port>`.
+1. Nainstalujte **Android Studio** (zdarma): https://developer.android.com/studio a otevřete tuto složku
+   (**File → Open → ShellyWear**). Počkejte, až se projekt sám nastaví (stáhne Gradle a knihovny, poprvé to může
+   trvat i 10 minut). Pokud Studio nabídne aktualizaci pluginu Android Gradle, můžete ji odmítnout i přijmout.
+2. V Android Studiu dole v **Terminal**: `adb connect 192.168.1.23:5555`
+   (pokud `adb` nenajde: Windows `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe`,
+   macOS `~/Library/Android/sdk/platform-tools/adb`). Na hodinkách potvrďte povolení.
+3. Nahoře vyberte hodinky (např. *Fossil Gen 6*) a klikněte na zelené **▶ Run**. Aplikace se nainstaluje a spustí.
 
-### 4. Nahrát aplikaci
-Nahoře v Android Studiu vyberte v seznamu zařízení hodinky (např. *Fossil Gen 6*)
-a klikněte na zelené **▶ Run**. Aplikace „Shelly Wear“ se nainstaluje a spustí.
+Vlastní APK pro způsob 2a (TinyADB) vytvoříte přes **Build → Build App Bundle(s) / APK(s) → Build APK(s)**;
+soubor se uloží do `app/build/outputs/apk/`.
 
-Po instalaci můžete ladění na hodinkách zase vypnout (šetří baterii). Aplikace zůstane.
-
+### Starší verze s názvem „Domov“
 Pokud máte v hodinkách starší verzi této aplikace s názvem **Domov**, zůstane tam jako samostatná aplikace
-(balíček `cz.domov.wear`). Odstraníte ji příkazem `adb uninstall cz.domov.wear` – zařízení pak najdete znovu přes Vyhledat v síti.
+(balíček `cz.domov.wear`). Odstraníte ji příkazem `adb -e uninstall cz.domov.wear` – zařízení pak najdete znovu přes Vyhledat v síti.
 
 ## První spuštění
 

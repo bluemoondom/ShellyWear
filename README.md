@@ -42,46 +42,73 @@ On the watch:
 - Texts are in `app/src/main/res/values*/strings.xml` (`values` = English, `values-cs`, `values-fr`, `values-de`).
   To add a language, copy one set and translate it.
 
-## Installation (one-off, about 20 minutes)
+## Installation
 
-### 1. Android Studio on the computer
-Download and install it for free: https://developer.android.com/studio
-Open this folder (**File → Open → ShellyWear**) and wait until the project has set itself up
-(it downloads Gradle and the libraries – the first time this can take up to 10 minutes). If Studio offers
-to update the Android Gradle plugin, you can accept or decline.
+There are two ways to get the app onto the watch. Both need debugging enabled on the watch first.
 
-### 2. Enable debugging on the watch
+### 1. Enable debugging on the watch
 1. **Settings → System → About → Versions**, tap **Build number** 7 times until you see “You are now a developer”.
-2. **Settings → Developer options**:
-    - turn on **ADB debugging**,
-    - turn on **Debug over Wi-Fi**. After a moment it shows an address,
-      e.g. `192.168.1.57:5555`.
-3. The watch must be on the **same Wi-Fi** as the computer.
+2. **Settings → Developer options**: turn on **ADB debugging** and **Debug over Wi-Fi**.
+   After a moment the watch shows its address, e.g. `192.168.1.23:5555`.
+3. The watch and the computer must be on the **same Wi-Fi**.
 
-### 3. Connect the computer to the watch
-In Android Studio open the **Terminal** tab at the bottom and type (the address from the watch):
+If your watch offers **Wireless debugging** instead of Debug over Wi-Fi, use “Pair new device” there and run
+`adb pair <IP:pairing port> <code>` first, then `adb connect <IP:port>` as below.
+
+### 2a. Install the ready-made APK with TinyADB (Windows, no Android Studio)
+
+For this you only need the file **`app-shellywear-for-install-with-adb.apk`** and **TinyADB**
+(Tiny ADB and Fastboot) – a small zip with `adb` for Windows, without the whole Android SDK.
+(Google’s official [SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) work the same way.)
+
+1. Download **TinyADB** for Windows from [tinyadb.com](https://www.tinyadb.com/) and extract the zip
+   into a folder, e.g. `C:\TinyADB` (it contains `adb.exe`, `fastboot.exe` and a few DLL files). Nothing needs to be installed.
+2. Copy `app-shellywear-for-install-with-adb.apk` into the same folder, open that folder in File Explorer,
+   type `cmd` into the address bar and press Enter. A command prompt opens in that folder.
+3. Connect to the watch (use the address your watch shows):
+
+   `adb connect 192.168.1.23:5555`
+
+   The first time, the watch asks **Allow debugging?** – confirm it (tick “Always allow from this computer”).
+   If adb reports `failed to authenticate` or `unauthorized`, confirm the prompt on the watch and run the command again.
+   `adb devices` should then list `192.168.1.23:5555   device`.
+4. Install the app:
+
+   `adb -e install app-shellywear-for-install-with-adb.apk`
+
+   `-e` sends the command to the device connected over Wi-Fi (TCP/IP). When it prints **Success**,
+   the app **Shelly Wear** is on the watch. If more devices are connected over Wi-Fi, use
+   `adb -s 192.168.1.23:5555 install …` instead.
+5. Finish with `adb disconnect` and turn **ADB debugging** off on the watch again (saves battery). The app stays.
+
+**Updating to a newer APK** – add `-r` so your device list and password on the watch are kept:
 
 ```
-adb connect 192.168.1.57:5555
+adb -e install -r app-shellywear-for-install-with-adb.apk
 ```
 
-If `adb` is not found, use the full path:
-- Windows: `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe connect 192.168.1.57:5555`
-- macOS: `~/Library/Android/sdk/platform-tools/adb connect 192.168.1.57:5555`
+If adb reports `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the new APK was signed with a different key
+(for example built on another computer). It can only be installed after removing the old app with
+`adb -e uninstall cz.shellywear` – **this deletes the device list and password stored on the watch**. Afterwards
+run **Scan network** again and, if you use a Plus H&T, link it again with **Store in a plug**.
 
-Confirm **Allow debugging** on the watch (tick “Always allow from this computer”).
+### 2b. Build from source in Android Studio
 
-> If your watch offers **Wireless debugging** instead of Debug over Wi-Fi, choose “Pair new device” there
-> and in the terminal first run `adb pair <IP:pairing port> <code>`, then `adb connect <IP:port>`.
+1. Install **Android Studio** (free): https://developer.android.com/studio and open this folder
+   (**File → Open → ShellyWear**). Wait until the project has set itself up (it downloads Gradle and the
+   libraries – the first time this can take up to 10 minutes). If Studio offers to update the Android Gradle
+   plugin, you can accept or decline.
+2. In Android Studio open the **Terminal** tab at the bottom and run `adb connect 192.168.1.23:5555`
+   (if `adb` is not found: Windows `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe`,
+   macOS `~/Library/Android/sdk/platform-tools/adb`). Allow the connection on the watch.
+3. Select the watch at the top (e.g. *Fossil Gen 6*) and click the green **▶ Run**. The app installs and starts.
 
-### 4. Install the app
-At the top of Android Studio select the watch in the device list (e.g. *Fossil Gen 6*)
-and click the green **▶ Run**. The app installs and starts.
+To create your own APK for option 2a (TinyADB): **Build → Build App Bundle(s) / APK(s) → Build APK(s)**;
+the file is saved in `app/build/outputs/apk/`.
 
-After installation you can turn debugging off again on the watch (saves battery). The app stays.
-
+### Older version called “Domov”
 If you installed an earlier version of this app called **Domov** / **Home**, it stays on the watch as a separate app
-(package `cz.domov.wear`). Remove it with `adb uninstall cz.domov.wear` – the devices are found again with Scan network.
+(package `cz.domov.wear`). Remove it with `adb -e uninstall cz.domov.wear` – the devices are found again with Scan network.
 
 ## First start
 
